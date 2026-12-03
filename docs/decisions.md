@@ -146,3 +146,26 @@ The separate, still open Roku issue recorded in docs/device-notes.md, that
 availability may flip through either of two independent code paths in
 connection.py, is not addressed here. This option changes presentation only.
 It does not diagnose or change why an accessory is considered unavailable.
+
+## 2026-12-03: Core 2026.12 device info migration; cover tilt properties not adopted
+
+Core 2026.12 deprecates the device info constants in `homeassistant.const`
+and dict-style use of `DeviceInfo`, both removed in 2027.12 (developer blog
+posts of 2026-11-10 and 2026-11-19). `__init__.py` now reads
+`device_info_for_accessory(accessory).identifiers` and no longer imports
+`ATTR_IDENTIFIERS`. `connection.py` sets `device_info.via_device_id` as an
+attribute and registers through
+`device_registry.async_get_or_create_from_info`. Setting the attribute is
+safe because `device_info_for_accessory` builds a new `DeviceInfo` on every
+call, so nothing shared is modified.
+
+Core 2026.12 also adds four optional cover properties,
+`open_tilt_position`, `closed_tilt_positions`, `tilt_start_angle`, and
+`tilt_end_angle` (post of 2026-11-25, `components/cover/entity.py`). No
+property or attribute in `cover.py` uses one of those names, so there is no
+clash. The properties are not set here: adopting them changes what
+`toggle_tilt` and scenes do for existing users, and the integration does not
+know which end of a given accessory's tilt range is the open one. A cover
+that supports `SET_TILT_POSITION` therefore reports the core defaults,
+`open_tilt_position` 100 and `closed_tilt_positions` `[0]`. The suite has no
+cover state snapshots, so no test changed.
