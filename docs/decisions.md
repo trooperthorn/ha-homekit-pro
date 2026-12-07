@@ -146,3 +146,86 @@ The separate, still open Roku issue recorded in docs/device-notes.md, that
 availability may flip through either of two independent code paths in
 connection.py, is not addressed here. This option changes presentation only.
 It does not diagnose or change why an accessory is considered unavailable.
+
+## 2026-12-03: Core 2026.12 device info migration; cover tilt properties not adopted
+
+Core 2026.12 deprecates the device info constants in `homeassistant.const`
+and dict-style use of `DeviceInfo`, both removed in 2027.12 (developer blog
+posts of 2026-11-10 and 2026-11-19). `__init__.py` now reads
+`device_info_for_accessory(accessory).identifiers` and no longer imports
+`ATTR_IDENTIFIERS`. `connection.py` sets `device_info.via_device_id` as an
+attribute and registers through
+`device_registry.async_get_or_create_from_info`. Setting the attribute is
+safe because `device_info_for_accessory` builds a new `DeviceInfo` on every
+call, so nothing shared is modified.
+
+Core 2026.12 also adds four optional cover properties,
+`open_tilt_position`, `closed_tilt_positions`, `tilt_start_angle`, and
+`tilt_end_angle` (post of 2026-11-25, `components/cover/entity.py`). No
+property or attribute in `cover.py` uses one of those names, so there is no
+clash. The properties are not set here: adopting them changes what
+`toggle_tilt` and scenes do for existing users, and the integration does not
+know which end of a given accessory's tilt range is the open one. A cover
+that supports `SET_TILT_POSITION` therefore reports the core defaults,
+`open_tilt_position` 100 and `closed_tilt_positions` `[0]`. The suite has no
+cover state snapshots, so no test changed.
+
+## 2026-12-07: Entity ID changes apply in place
+
+Since core 2026.11 an `entity_id` change in the entity registry is applied
+in place, but core still removes and re-adds an entity of a custom
+integration whose class defines `async_added_to_hass`,
+`async_will_remove_from_hass` or `async_prepare_to_add_to_hass` until that
+class, or a subclass of it, implements `async_entity_id_changed`. Core
+removes that fallback in 2027.11 (developer blog post of 2026-10-12, "New
+entity lifecycle hooks"; `_entity_class_requires_readd` in core
+`helpers/entity.py`). `HomeKitEntity` defines both add and remove hooks and
+`HomeKitEventEntity` defines its own `async_added_to_hass`, and the opt-in
+counts per class, so both implement the hook and call `super()`.
+
+Nothing in either class is keyed on the `entity_id`. Characteristic
+subscriptions, the event subscription and the connection's entity keys all
+use `(aid, iid)`, and `climate.py` reads `self.entity_id` only when it logs.
+The hooks therefore only opt in. The in-place path also stops
+`async_will_remove_from_hass` from running on a rename. That hook discards
+the entity's key from `HKDevice.entities` while the re-add put the same
+object back, which, from reading `connection.py`, let a later
+`add_entities` pass offer the same service to the platform again. That was
+not exercised against a live instance.
+
+`tests/test_entity_id_change.py` asks core's own check about every entity
+class the suite can import; all 51 needed the re-add before this change.
+`camera.py` is left out because its core platform needs numpy, which the
+test requirements do not install, and `HomeKitCamera` defines no lifecycle
+hook of its own.
+
+Rejected: leaving the classes on the fallback until 2027.11, because the
+re-add runs the remove hook described above on every rename.
+
+## 2026-12-07: Marketplace metadata; brands ignore kept, license ignore dropped
+
+The manifest declares the values core 2026.12.0 gives its own
+`homekit_controller`. `categories` is `hubs_protocols`: the integration is a
+HomeKit controller that brings in many kinds of accessories (thermostats,
+sensors, irrigation, televisions, smoke alarms), and the categories page
+puts a protocol that does that in Hubs & protocols. No subcategory covers
+HomeKit, which runs over IP and Bluetooth. `connectivity` is `homekit`:
+every accessory is reached over HomeKit Accessory Protocol, found through
+the `_hap._tcp` and `_hap._udp` zeroconf matchers or the Apple Bluetooth
+matcher. Core describes `homekit` as Apple's HomeKit protocol over Wi-Fi,
+Thread or Bluetooth, and the connectivity page asks for the protocol, not
+the radio, so neither `bluetooth` nor `network` is added. The integration
+reaches no cloud service.
+
+The HACS action keeps ignoring `brands`. There is still no icon artwork,
+the domain is not in the brands repository (`domains.json` on
+brands.home-assistant.io, read 2026-12-07), and custom integrations must
+not use Home Assistant branded images (contributors docs,
+`marketplace/guides/integrations.md`). The catalog does not accept ignored
+checks, so the icon is a prerequisite for a catalog submission. It does not
+block installs from the README link.
+
+The `license` ignore on branches other than `main` is dropped. The docs
+do not list `license` among the checks that may be skipped
+(`marketplace/reference/validation.md`), and the pull request run of the
+2026.12 sweep is the evidence that the check passes off `main` without it.
