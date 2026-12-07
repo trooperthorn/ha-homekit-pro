@@ -45,3 +45,14 @@ directly against real captured HAP data through a lightweight stub
 (`tests/conftest.py`) rather than through the `hass` fixture. Re-enable the
 plugin (drop that addopt) once `hass`-based tests are added, and run those
 under WSL, Linux, or CI rather than native Windows.
+
+## The respx pytest plugin is disabled
+
+Since core 2026.12, `homeassistant/__init__.py` calls `httpx2.alias_httpx()`,
+which raises `RuntimeError` if `httpx` was imported first. The test harness
+installs `respx`, whose pytest plugin imports `httpx` while pytest loads its
+plugins, before any test module can import `homeassistant`, so collection
+fails. `pytest.ini` passes `-p no:respx`, the same option core sets in its own
+`pyproject.toml`. Nothing in this suite uses respx. The option has no effect
+where respx is not installed, as in CI, which installs only
+`requirements_test.txt`.
