@@ -201,3 +201,31 @@ hook of its own.
 
 Rejected: leaving the classes on the fallback until 2027.11, because the
 re-add runs the remove hook described above on every rename.
+
+## 2026-12-07: Marketplace metadata; brands ignore kept, license ignore dropped
+
+The manifest declares the values core 2026.12.0 gives its own
+`homekit_controller`. `categories` is `hubs_protocols`: the integration is a
+HomeKit controller that brings in many kinds of accessories (thermostats,
+sensors, irrigation, televisions, smoke alarms), and the categories page
+puts a protocol that does that in Hubs & protocols. No subcategory covers
+HomeKit, which runs over IP and Bluetooth. `connectivity` is `homekit`:
+every accessory is reached over HomeKit Accessory Protocol, found through
+the `_hap._tcp` and `_hap._udp` zeroconf matchers or the Apple Bluetooth
+matcher. Core describes `homekit` as Apple's HomeKit protocol over Wi-Fi,
+Thread or Bluetooth, and the connectivity page asks for the protocol, not
+the radio, so neither `bluetooth` nor `network` is added. The integration
+reaches no cloud service.
+
+The HACS action keeps ignoring `brands`. There is still no icon artwork,
+the domain is not in the brands repository (`domains.json` on
+brands.home-assistant.io, read 2026-12-07), and custom integrations must
+not use Home Assistant branded images (contributors docs,
+`marketplace/guides/integrations.md`). The catalog does not accept ignored
+checks, so the icon is a prerequisite for a catalog submission. It does not
+block installs from the README link.
+
+The `license` ignore on branches other than `main` is dropped. The docs
+do not list `license` among the checks that may be skipped
+(`marketplace/reference/validation.md`), and the pull request run of the
+2026.12 sweep is the evidence that the check passes off `main` without it.

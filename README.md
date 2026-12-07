@@ -107,6 +107,28 @@ installs of this integration -- cut a new release tag and bump the
 `requirements` URL by hand after any aiohomekit-fork change that matters
 here.
 
+<!-- ha-marketplace:exclude-start -->
+## Installation
+
+### Marketplace
+
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=trooperthorn&repository=ha-homekit-pro&category=integration)
+
+1. Open the link above. It opens this repository in the Marketplace of your
+   Home Assistant (**Settings** > **Marketplace**). When the Marketplace does
+   not know the repository yet, it offers to add it as a custom repository
+   first, which needs the Marketplace's GitHub connection.
+2. Install it. A first install loads without a restart, because the
+   integration has a config flow; an update of the loaded integration asks
+   for a restart through a repair.
+
+### Manual
+
+Copy `custom_components/homekit_controller_pro` from the tag of the latest
+release into the `custom_components` folder of your configuration directory,
+then restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
+
 ## Development
 
 Working files, the virtual environment included, live under `~/workspace`, never inside
