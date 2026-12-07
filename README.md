@@ -59,7 +59,7 @@ a staged upstream contribution.
   delete-and-re-add today) is still open.
 - **Phase 4 (cross-integration automation)** -- three blueprints added
   (see below), built directly on the entities from Phase 3.
-- **Phase 5 (QA)** -- in progress. 21 tests added, all passing, exercising
+- **Phase 5 (QA)** -- in progress. 40 tests, all passing, most exercising
   entity logic against real captured HAP data (`tests/fixtures/*.json`,
   extracted from the Phase 1 diagnostics pulls) rather than synthetic
   values -- see Testing below. The blueprint action bodies are still

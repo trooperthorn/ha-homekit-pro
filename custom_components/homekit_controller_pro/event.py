@@ -89,6 +89,16 @@ class HomeKitEventEntity(BaseCharacteristicEntity, EventEntity):
         )
 
     @callback
+    @override
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Opt in to in-place entity_id changes.
+
+        The event subscription uses (aid, iid), not the entity_id, so nothing
+        needs re-keying.
+        """
+        super().async_entity_id_changed(old_entity_id)
+
+    @callback
     def _handle_event(self) -> None:
         if self._char.value is None:
             # For IP backed devices the characteristic is marked as
