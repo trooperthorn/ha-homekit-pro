@@ -1,20 +1,24 @@
 # Operations
 
-## Installing the test harness
+## Installing the test requirements
 
-`pytest-homeassistant-custom-component` is extracted from a specific core
-release, sometimes a beta, and pulls that exact core version in as a
-dependency. Installing it in the same resolver pass as
-`requirements_test.txt` can produce a version conflict, because
-`requirements_test.txt` pins the stable `homeassistant` release. Install it
-first if `hass`-based tests are enabled (see "Running tests on Windows"),
-then install this file so its stable pin re-resolves core to the release
-this repository targets:
+The suite tests entity logic through its own stub (`tests/conftest.py`), not
+through a Home Assistant test harness, so `test.yml` installs only
+`requirements_test.txt` and the aiohomekit fork. Locally, install the fork
+in editable mode instead:
 
 ```bash
-pip install pytest-homeassistant-custom-component==0.13.362
 pip install -r requirements_test.txt
+pip install -e ../aiohomekit-fork
 ```
+
+Do not install `pytest-homeassistant-custom-component`. Its last release,
+0.13.375 of 2026-10-25, pins `homeassistant==2026.10.4`, and core's own
+harness README says not to install it together with `pytest-homeassistant`,
+because the two supply overlapping fixtures. When `hass`-based tests are added, the harness is
+`pytest-homeassistant`, which core publishes from
+`packages/pytest-homeassistant` with the core version number, pinned to the
+same version as `homeassistant` (`pytest-homeassistant==2026.12.0`).
 
 ## Bluetooth, USB, and Thread test dependencies
 
@@ -36,15 +40,18 @@ need.
 
 ## Running tests on Windows
 
-`pytest-homeassistant-custom-component` auto-registers as a pytest11 plugin
-just by being installed, and importing it pulls in `homeassistant.runner`,
-which imports the Unix-only `fcntl` module. That breaks pytest entirely on
-native Windows. `pytest.ini` disables the plugin's auto-load
-(`-p no:homeassistant`) because the current test suite tests entity logic
-directly against real captured HAP data through a lightweight stub
-(`tests/conftest.py`) rather than through the `hass` fixture. Re-enable the
-plugin (drop that addopt) once `hass`-based tests are added, and run those
-under WSL, Linux, or CI rather than native Windows.
+The current suite tests entity logic directly against real captured HAP
+data through a lightweight stub (`tests/conftest.py`) rather than through
+the `hass` fixture, so it needs no harness plugin. `pytest.ini` still passes
+`-p no:homeassistant`, which disabled the auto-loaded plugin of
+`pytest-homeassistant-custom-component` when that package was installed;
+nothing installed now registers that name.
+
+`pytest-homeassistant` registers its pytest11 entry point as
+`pytest_homeassistant` and loads `pytest_homeassistant.plugins` at startup,
+which imports `homeassistant.runner`, which imports the Unix-only `fcntl`
+module. Once it is installed for `hass`-based tests, run the suite under
+WSL, Linux, or CI rather than native Windows.
 
 ## The respx pytest plugin is disabled
 

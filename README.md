@@ -59,7 +59,7 @@ a staged upstream contribution.
   delete-and-re-add today) is still open.
 - **Phase 4 (cross-integration automation)** -- three blueprints added
   (see below), built directly on the entities from Phase 3.
-- **Phase 5 (QA)** -- in progress. 21 tests added, all passing, exercising
+- **Phase 5 (QA)** -- in progress. 40 tests, all passing, most exercising
   entity logic against real captured HAP data (`tests/fixtures/*.json`,
   extracted from the Phase 1 diagnostics pulls) rather than synthetic
   values -- see Testing below. The blueprint action bodies are still
@@ -86,8 +86,8 @@ All three validated structurally (blueprint `input`/selector schemas,
 trigger and condition schemas) against the real installed
 `homeassistant` package. The `notify.send_message` action bodies were
 **not** validated end-to-end -- that needs a live HA instance or the
-`pytest-homeassistant-custom-component` harness, which isn't wired up
-yet (tracked for Phase 5).
+`pytest-homeassistant` harness, which isn't wired up yet (tracked for
+Phase 5).
 
 ## Dependency on the aiohomekit fork
 
@@ -107,23 +107,45 @@ installs of this integration -- cut a new release tag and bump the
 `requirements` URL by hand after any aiohomekit-fork change that matters
 here.
 
+<!-- ha-marketplace:exclude-start -->
+## Installation
+
+### Marketplace
+
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=trooperthorn&repository=ha-homekit-pro&category=integration)
+
+1. Open the link above. It opens this repository in the Marketplace of your
+   Home Assistant (**Settings** > **Marketplace**). When the Marketplace does
+   not know the repository yet, it offers to add it as a custom repository
+   first, which needs the Marketplace's GitHub connection.
+2. Install it. A first install loads without a restart, because the
+   integration has a config flow; an update of the loaded integration asks
+   for a restart through a repair.
+
+### Manual
+
+Copy `custom_components/homekit_controller_pro` from the tag of the latest
+release into the `custom_components` folder of your configuration directory,
+then restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
+
 ## Development
 
 Working files, the virtual environment included, live under `~/workspace`, never inside
-the repository tree. Install the test harness first and the pinned requirements second
-(see `docs/operations.md` for why), then the local aiohomekit fork:
+the repository tree. Install the pinned requirements, then the local aiohomekit fork (see
+`docs/operations.md`):
 
 ```bash
 python -m venv ~/workspace/ha-homekit-pro/venv
-~/workspace/ha-homekit-pro/venv/Scripts/pip install pytest-homeassistant-custom-component==0.13.363
 ~/workspace/ha-homekit-pro/venv/Scripts/pip install -r requirements_test.txt
 ~/workspace/ha-homekit-pro/venv/Scripts/pip install -e ../aiohomekit-fork
 ~/workspace/ha-homekit-pro/venv/Scripts/pytest tests/ -v
 ~/workspace/ha-homekit-pro/venv/Scripts/ruff check custom_components/ tests/
 ```
 
-The harness imports `fcntl`, so on Windows the suite runs under WSL with a venv in the
-WSL filesystem; the same commands apply with `bin/` in place of `Scripts/`.
+CI runs the suite on Linux with Python 3.14.2 or later, the minimum core 2026.12 requires,
+and `test.yml` asserts it. On Windows, run it under WSL with a venv in the WSL filesystem;
+the same commands apply with `bin/` in place of `Scripts/`.
 
 Install into a real Home Assistant instance for manual testing by copying
 (or symlinking) `custom_components/homekit_controller_pro/` into that
@@ -139,12 +161,11 @@ service/characteristic structure kept) via a minimal `FakeHKDevice` stub
 in `tests/conftest.py`. No running Home Assistant instance needed for
 these.
 
-**Windows limitation**: `pytest-homeassistant-custom-component` (needed
-for `hass`-fixture-based tests -- config flow, coordinator, anything that
-needs a running HA core) auto-registers as a pytest plugin the moment it's
-installed, and importing it pulls in `homeassistant.runner`, which imports
-the Unix-only `fcntl` module. This breaks pytest entirely on native
-Windows, not just tests that use it. `pytest.ini` disables its auto-load
-(`-p no:homeassistant`) since the current suite doesn't need it. When
-config-flow-level tests are added, either run them under WSL/Linux/CI, or
-drop that `addopts` line there.
+**Windows limitation**: `pytest-homeassistant` (needed for
+`hass`-fixture-based tests -- config flow, anything that needs a running
+HA core) auto-registers as a pytest plugin the moment it's installed, and
+loading it pulls in `homeassistant.runner`, which imports the Unix-only
+`fcntl` module. This breaks pytest entirely on native Windows, not just
+tests that use it. The current suite doesn't need it, so it isn't
+installed. When config-flow-level tests are added, run them under
+WSL/Linux/CI (see `docs/operations.md`).

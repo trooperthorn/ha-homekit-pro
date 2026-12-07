@@ -101,6 +101,16 @@ class HomeKitEntity(Entity):
         self._accessory.async_entity_key_removed(self._entity_key)
 
     @callback
+    @override
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Opt in to in-place entity_id changes.
+
+        Subscriptions and the connection's entity keys use (aid, iid), not the
+        entity_id, so nothing needs re-keying. See docs/decisions.md.
+        """
+        super().async_entity_id_changed(old_entity_id)
+
+    @callback
     def _async_unsubscribe_chars(self) -> None:
         """Handle unsubscribing from characteristics."""
         if self._char_subscription:

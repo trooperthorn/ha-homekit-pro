@@ -8,8 +8,10 @@
       "manufacturer_id": 76
     }
   ],
+  "categories": ["hubs_protocols"],
   "codeowners": ["@trooperthorn"],
   "config_flow": true,
+  "connectivity": ["homekit"],
   "dependencies": ["bluetooth_adapters", "zeroconf"],
   "documentation": "https://github.com/trooperthorn/ha-homekit-pro",
   "integration_type": "device",
