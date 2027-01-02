@@ -120,7 +120,9 @@ jobs:
           REMOTE_SHA="$(git ls-remote --heads origin "refs/heads/$BRANCH" | awk '{print $1}')"
           git switch --force-create "$BRANCH" origin/main
 
-          VERSION="$(python3 -m scripts.set_version \
+          # Script form, not "python3 -m scripts.set_version": the script imports
+          # release_config from its own folder, which -m leaves off the path.
+          VERSION="$(python3 scripts/set_version.py \
             --next-from-tags --timezone America/Chicago)"
           git config user.name "$BOT_NAME"
           git config user.email "$BOT_EMAIL"
